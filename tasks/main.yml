@@ -16,6 +16,17 @@
     label: "{{ item | basename }}"
   when:
     - ansible_facts['pkg_mgr'] in [ "yum", "dnf", "zypper", "dnf5" ]
+    - ansible_facts['os_family'] != "RedHat" or ansible_facts['distribution_major_version'] | int < 10
+
+# EL 10 has OpenPGP v6 keys in its rpm database, which the gpg based rpm_key module cannot handle, and rejects the
+# SHA-1 signed oracle_vbox.asc. The 2016 key is accepted.
+- name: Import rpm key (EL 10)  # noqa command-instead-of-module
+  ansible.builtin.command:
+    cmd: "rpm --import {{ virtualbox_keys[0] }}"
+  changed_when: false
+  when:
+    - ansible_facts['os_family'] == "RedHat"
+    - ansible_facts['distribution_major_version'] | int >= 10
 
 - name: Place yum repository
   ansible.builtin.yum_repository:
